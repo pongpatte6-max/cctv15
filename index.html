@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ไล่กล้อง</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 450px; margin: auto; background-color: #f4f4f9; }
+        .box { background: white; padding: 15px; margin-bottom: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        label { font-weight: bold; display: block; margin-top: 10px; }
+        .row { display: flex; gap: 5px; margin-top: 5px; }
+        input, select { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; }
+        button { width: 100%; padding: 15px; background: #28a745; color: white; border: none; border-radius: 5px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        .result { background: #333; color: #fff; padding: 20px; margin-top: 20px; border-radius: 10px; font-size: 1.1em; line-height: 1.6; }
+        .highlight-red { color: #ff4d4d; font-weight: bold; font-size: 1.2em; }
+        .extra-input { margin-top: 20px; }
+        .extra-input input { width: 100%; padding: 10px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+    <script>
+        function generateSeconds() {
+            let options = '';
+            for(let i=0; i<60; i++) {
+                let val = i.toString().padStart(2, '0');
+                options += `<option value="${val}">${val}</option>`;
+            }
+            return options;
+        }
+
+        function createInputGroup(label, idPrefix) {
+            document.write(`
+                <div class="box">
+                    <label>${label}</label>
+                    <input type="date" id="${idPrefix}_d">
+                    <div class="row">
+                        <input type="time" id="${idPrefix}_t">
+                        <select id="${idPrefix}_s">${generateSeconds()}</select>
+                    </div>
+                </div>
+            `);
+        }
+        createInputGroup("1. เวลาที่กล้อง:", "cam");
+        createInputGroup("2. เวลาจริง:", "real");
+        createInputGroup("3. น่าจะถึงที่นี่:", "target");
+    </script>
+
+    <button onclick="calculate()">คำนวณ</button>
+
+    <div class="result" id="output">ผลลัพธ์จะปรากฏที่นี่</div>
+
+    <div class="extra-input">
+        <label>ผ่าน/ถึง:</label>
+        <input type="text" placeholder="ระบุข้อมูลที่นี่">
+    </div>
+
+    <script>
+        function calculate() {
+            function getTime(prefix) {
+                let d = document.getElementById(prefix + '_d').value;
+                let t = document.getElementById(prefix + '_t').value;
+                let s = document.getElementById(prefix + '_s').value;
+                let date = new Date(d + 'T' + t);
+                date.setSeconds(parseInt(s));
+                return date;
+            }
+
+            const cam = getTime('cam');
+            const real = getTime('real');
+            const target = getTime('target');
+
+            const diffMs = real - cam;
+            const diffSecTotal = Math.abs(diffMs / 1000);
+            
+            const days = Math.floor(diffSecTotal / 86400);
+            const hours = Math.floor((diffSecTotal % 86400) / 3600);
+            const minutes = Math.floor((diffSecTotal % 3600) / 60);
+            const seconds = Math.floor(diffSecTotal % 60);
+
+            const resultTime = new Date(target.getTime() - diffMs);
+
+            document.getElementById('output').innerHTML = `
+                เวลาที่กล้อง: ${cam.toLocaleString('th-TH')}<br>
+                เวลาจริง: ${real.toLocaleString('th-TH')}<br>
+                น่าจะถึงที่นี่: ${target.toLocaleString('th-TH')}<br>
+                คลาดเคลื่อน: ${diffMs >= 0 ? 'ช้ากว่า' : 'เร็วกว่า'} ${days} วัน ${hours} ชม. ${minutes} นาที ${seconds} วินาที<br>
+                เวลาที่ต้องดู: <span class="highlight-red">${resultTime.toLocaleString('th-TH')}</span>
+            `;
+        }
+    </script>
+</body>
+</html>
